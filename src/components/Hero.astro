@@ -1,13 +1,37 @@
 ---
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+const winterSnow = true;
 ---
 
 <section class="hero" id="home">
 	<!-- Video Container -->
 	<div class="video-wrapper">
-		<video autoplay loop muted playsinline preload="auto" class="hero-video">
+		<video
+			id="heroVideo"
+			autoplay
+			loop
+			muted
+			playsinline
+			preload="auto"
+			poster={winterSnow ? `${base}hero-mountain-snow.jpg` : undefined}
+			class="hero-video"
+		>
 			<source src={`${base}hero-video.mp4`} type="video/mp4" />
 		</video>
+		{winterSnow && (
+			<canvas
+				id="heroSnowComposite"
+				class="hero-snow-composite"
+				width="1920"
+				height="1080"
+				data-clean-bg={`${base}hero-bg-clean.jpg`}
+				data-snow-bg={`${base}hero-mountain-snow.jpg`}
+				aria-hidden="true"
+			></canvas>
+		)}
+		{winterSnow && (
+			<canvas id="heroSnowfall" class="hero-snowfall" aria-hidden="true"></canvas>
+		)}
 		<div class="hero-overlay"></div>
 	</div>
 
@@ -65,16 +89,36 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
 		background-color: #040e0a;
 	}
 
-	.hero-video {
+	.hero-video,
+	.hero-snow-composite {
 		position: absolute;
-		top: 50%;
-		left: 50%;
-		min-width: 100%;
-		min-height: 100%;
-		width: auto;
-		height: auto;
-		transform: translateX(-50%) translateY(-50%);
+		inset: 0;
+		width: 100%;
+		height: 100%;
 		object-fit: cover;
+		object-position: center center;
+		display: block;
+	}
+
+	.hero-snow-composite {
+		z-index: 1;
+		pointer-events: none;
+		opacity: 0;
+		transition: opacity 0.25s ease;
+	}
+
+	.hero-snow-composite.is-ready {
+		opacity: 1;
+	}
+
+	.hero-snowfall {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		z-index: 1;
+		pointer-events: none;
+		display: block;
 	}
 
 	.hero-overlay {
@@ -197,10 +241,10 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
 			background-color: #000;
 		}
 
-		.hero-video {
+		.hero-video,
+		.hero-snow-composite {
 			position: absolute;
-			top: 0;
-			left: 0;
+			inset: 0;
 			transform: none;
 			width: 100%;
 			height: 100%;
@@ -210,13 +254,17 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
 			background-color: #000;
 		}
 
+		.hero-snow-composite {
+			background-color: transparent;
+		}
+
 		.hero-overlay {
 			display: block;
 			position: absolute;
 			inset: 0;
 			background: linear-gradient(to bottom, transparent 65%, var(--primary-green) 100%);
 			pointer-events: none;
-			z-index: 1;
+			z-index: 2;
 		}
 
 		.hero-content {
@@ -276,4 +324,246 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
 		}
 	}
 </style>
+
+<script>
+	// 1. WebGL Winter Mountain Snow Compositor (keeps live video animation in front of snowy Sandia Mountains)
+	const initMountainSnow = () => {
+		const video = document.getElementById('heroVideo') as HTMLVideoElement | null;
+		const canvas = document.getElementById('heroSnowComposite') as HTMLCanvasElement | null;
+		if (!video || !canvas) return;
+
+		const cleanSrc = canvas.dataset.cleanBg;
+		const snowSrc = canvas.dataset.snowBg;
+		if (!cleanSrc || !snowSrc) return;
+
+		const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+		if (!gl) return;
+
+		const vsSource = `
+			attribute vec2 a_pos;
+			varying vec2 v_uv;
+			void main() {
+				v_uv = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);
+				gl_Position = vec4(a_pos, 0.0, 1.0);
+			}
+		`;
+
+		const fsSource = `
+			precision mediump float;
+			varying vec2 v_uv;
+			uniform sampler2D u_video;
+			uniform sampler2D u_cleanBg;
+			uniform sampler2D u_snowBg;
+			uniform float u_hasVideo;
+
+			void main() {
+				vec3 snow = texture2D(u_snowBg, v_uv).rgb;
+				if (u_hasVideo < 0.5) {
+					gl_FragColor = vec4(snow, 1.0);
+					return;
+				}
+				vec3 vid = texture2D(u_video, v_uv).rgb;
+				vec3 bg  = texture2D(u_cleanBg, v_uv).rgb;
+
+				// Keep the sky and "STRIKE FIRST" text untouched; apply snowy Sandia Mountains below the text line
+				float mountainZone = smoothstep(0.325, 0.365, v_uv.y);
+
+				// Detect moving foreground (fencer Courtney Hurley) using color + warm/cool chromaticity + 5-tap neighborhood
+				vec2 px = vec2(1.0 / 1920.0, 1.0 / 1080.0) * 3.0;
+				float diff = 0.0;
+				for (int i = 0; i < 5; i++) {
+					vec2 off = (i == 0) ? vec2(0.0) :
+					           (i == 1) ? vec2(px.x, 0.0) :
+					           (i == 2) ? vec2(-px.x, 0.0) :
+					           (i == 3) ? vec2(0.0, px.y) : vec2(0.0, -px.y);
+					vec3 vS = texture2D(u_video, v_uv + off).rgb;
+					vec3 bS = texture2D(u_cleanBg, v_uv + off).rgb;
+					vec3 d = abs(vS - bS);
+					float chroma = abs((vS.r - vS.b) - (bS.r - bS.b));
+					float sDiff = max(d.r, max(d.g, d.b)) * 0.65 + length(d) * 0.4 + chroma * 0.85;
+					diff = max(diff, sDiff);
+				}
+				float fgMask = smoothstep(0.06, 0.145, diff);
+
+				float snowWeight = mountainZone * (1.0 - fgMask);
+				vec3 finalColor = mix(vid, snow, snowWeight);
+				gl_FragColor = vec4(finalColor, 1.0);
+			}
+		`;
+
+		const compile = (type: number, src: string) => {
+			const shader = gl.createShader(type);
+			if (!shader) return null;
+			gl.shaderSource(shader, src);
+			gl.compileShader(shader);
+			if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return null;
+			return shader;
+		};
+
+		const vs = compile(gl.VERTEX_SHADER, vsSource);
+		const fs = compile(gl.FRAGMENT_SHADER, fsSource);
+		if (!vs || !fs) return;
+
+		const program = gl.createProgram();
+		if (!program) return;
+		gl.attachShader(program, vs);
+		gl.attachShader(program, fs);
+		gl.linkProgram(program);
+		if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+
+		gl.useProgram(program);
+
+		const buf = gl.createBuffer();
+		gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+		gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+		const loc = gl.getAttribLocation(program, 'a_pos');
+		gl.enableVertexAttribArray(loc);
+		gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+		const createTex = (unit: number, uniformName: string) => {
+			const tex = gl.createTexture();
+			gl.activeTexture(gl.TEXTURE0 + unit);
+			gl.bindTexture(gl.TEXTURE_2D, tex);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+			gl.uniform1i(gl.getUniformLocation(program, uniformName), unit);
+			return tex;
+		};
+
+		const videoTex = createTex(0, 'u_video');
+		const cleanTex = createTex(1, 'u_cleanBg');
+		const snowTex = createTex(2, 'u_snowBg');
+		const hasVideoLoc = gl.getUniformLocation(program, 'u_hasVideo');
+
+		const loadImage = (src: string) =>
+			new Promise<HTMLImageElement>((resolve, reject) => {
+				const img = new Image();
+				img.onload = () => resolve(img);
+				img.onerror = reject;
+				img.src = src;
+			});
+
+		let isHeroVisible = true;
+		const heroEl = document.getElementById('home');
+		if (heroEl && 'IntersectionObserver' in window) {
+			new IntersectionObserver((entries) => {
+				isHeroVisible = entries[0]?.isIntersecting ?? true;
+			}).observe(heroEl);
+		}
+
+		Promise.all([loadImage(cleanSrc), loadImage(snowSrc)])
+			.then(([cleanImg, snowImg]) => {
+				gl.activeTexture(gl.TEXTURE1);
+				gl.bindTexture(gl.TEXTURE_2D, cleanTex);
+				gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cleanImg);
+
+				gl.activeTexture(gl.TEXTURE2);
+				gl.bindTexture(gl.TEXTURE_2D, snowTex);
+				gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, snowImg);
+
+				// Paint initial snowy mountain immediately so there is no flash
+				gl.viewport(0, 0, canvas.width, canvas.height);
+				gl.uniform1f(hasVideoLoc, 0.0);
+				gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+				canvas.classList.add('is-ready');
+
+				const renderFrame = () => {
+					if (isHeroVisible && !document.hidden && video.readyState >= 2) {
+						gl.activeTexture(gl.TEXTURE0);
+						gl.bindTexture(gl.TEXTURE_2D, videoTex);
+						gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+						gl.uniform1f(hasVideoLoc, 1.0);
+						gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+					}
+					requestAnimationFrame(renderFrame);
+				};
+
+				requestAnimationFrame(renderFrame);
+			})
+			.catch(() => {
+				// Graceful fallback: leave underlying <video> visible
+			});
+	};
+
+	// 2. Subtle Atmospheric Falling Snow over the Hero (respects prefers-reduced-motion)
+	const initSnowfall = () => {
+		const canvas = document.getElementById('heroSnowfall') as HTMLCanvasElement | null;
+		if (!canvas) return;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+		const ctx = canvas.getContext('2d');
+		if (!ctx) return;
+
+		let width = 0;
+		let height = 0;
+		let isVisible = true;
+
+		const resize = () => {
+			const rect = canvas.getBoundingClientRect();
+			const dpr = Math.min(window.devicePixelRatio || 1, 2);
+			width = Math.max(1, rect.width);
+			height = Math.max(1, rect.height);
+			canvas.width = Math.floor(width * dpr);
+			canvas.height = Math.floor(height * dpr);
+			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+		};
+
+		resize();
+		window.addEventListener('resize', resize, { passive: true });
+
+		const heroEl = document.getElementById('home');
+		if (heroEl && 'IntersectionObserver' in window) {
+			new IntersectionObserver((entries) => {
+				isVisible = entries[0]?.isIntersecting ?? true;
+			}).observe(heroEl);
+		}
+
+		const flakeCount = window.innerWidth < 768 ? 35 : 65;
+		const flakes = Array.from({ length: flakeCount }, () => ({
+			x: Math.random() * width,
+			y: Math.random() * height,
+			r: 1 + Math.random() * 2.4,
+			speedY: 0.35 + Math.random() * 0.85,
+			drift: (Math.random() - 0.5) * 0.4,
+			phase: Math.random() * Math.PI * 2,
+			alpha: 0.3 + Math.random() * 0.55,
+		}));
+
+		let lastTime = performance.now();
+		const tick = (now: number) => {
+			const dt = Math.min((now - lastTime) / 16.67, 2.5);
+			lastTime = now;
+
+			if (isVisible && !document.hidden) {
+				ctx.clearRect(0, 0, width, height);
+				for (const f of flakes) {
+					f.phase += 0.015 * dt;
+					f.y += f.speedY * dt;
+					f.x += (f.drift + Math.sin(f.phase) * 0.3) * dt;
+
+					if (f.y > height + 6) {
+						f.y = -6;
+						f.x = Math.random() * width;
+					}
+					if (f.x > width + 6) f.x = -6;
+					if (f.x < -6) f.x = width + 6;
+
+					ctx.beginPath();
+					ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+					ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+					ctx.fill();
+				}
+			}
+
+			requestAnimationFrame(tick);
+		};
+
+		requestAnimationFrame(tick);
+	};
+
+	initMountainSnow();
+	initSnowfall();
+</script>
 

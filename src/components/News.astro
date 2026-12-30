@@ -54,56 +54,51 @@ const tournamentPhotos = [
 		<!-- Bento Grid (2 Featured Cards + Wide Club Notice Banner) -->
 		<div class="bento-grid">
 			
-			<!-- Card 1: Featured Upcoming Home Tournament — FIRST FALL CUP 2026 -->
-			<article class="bento-card bento-card-featured bento-card-fall-cup">
-				<div class="card-glow-bg glow-autumn"></div>
+			<!-- Card 1: Past Home Tournament — FIRST FALL CUP 2026 (Inactive / Completed) -->
+			<article class="bento-card bento-card-featured bento-card-fall-cup bento-card-past">
+				<div class="card-glow-bg"></div>
 				
 				<div class="featured-card-layout">
 					<!-- Preview Image with Badge -->
-					<div class="featured-img-preview fall-cup-preview" id="fallCupImgPreview" style={`background-image: url('${base}first-fall-cup-flyer.jpg');`}>
-						<div class="img-preview-overlay"></div>
+					<div class="featured-img-preview fall-cup-preview past-event-preview" id="fallCupImgPreview" style={`background-image: url('${base}first-fall-cup-flyer.jpg');`}>
+						<div class="img-preview-overlay past-overlay"></div>
 						<div class="preview-badge-row">
-							<span class="news-tag tag-fall-cup"><i class="fas fa-trophy"></i> Home Tournament</span>
-							<span class="date-badge-pill"><i class="fas fa-calendar-alt"></i> Oct 3, 2026</span>
+							<span class="news-tag tag-past"><i class="fas fa-history"></i> Past Event</span>
+							<span class="date-badge-pill date-past"><i class="fas fa-calendar-check"></i> Oct 3, 2026</span>
 						</div>
-						<div class="preview-cta-prompt prompt-gold">
-							<span><i class="fas fa-expand-alt"></i> View Schedule & Full Flyer</span>
+						<div class="preview-cta-prompt prompt-muted">
+							<span><i class="fas fa-expand-alt"></i> View Past Event Details</span>
 						</div>
 					</div>
 
 					<!-- Content Preview -->
 					<div class="bento-card-inner">
 						<div class="tag-row">
-							<span class="location-pill"><i class="fas fa-map-marker-alt"></i> Menaul Fencing Gym • ABQ</span>
-							<span class="status-pill status-open"><i class="fas fa-check-circle"></i> Registration Open</span>
+							<span class="location-pill location-past"><i class="fas fa-map-marker-alt"></i> Menaul Fencing Gym • ABQ</span>
+							<span class="status-pill status-closed"><i class="fas fa-lock"></i> Event Completed</span>
 						</div>
 
 						<div class="bento-card-body">
 							<h3 class="bento-title">Duke City Presents: First Fall Cup</h3>
 							<p class="bento-desc">
-								Our very first home tournament at Duke City Fencing Club! Sanctioned Epee competition across Junior, Y10, Senior Open, and Y14 events.
+								Our first home tournament hosted at Duke City Fencing Club! Sanctioned Epee competition across Junior, Y10, Senior Open, and Y14 events.
 							</p>
 
 							<!-- Mini Schedule Chips -->
 							<div class="mini-achievements-list">
-								<span class="mini-chip event-chip">⚡ 8:00 AM • Junior Mixed Epee</span>
-								<span class="mini-chip event-chip">⚡ 10:00 AM • Y10 Mixed Epee</span>
-								<span class="mini-chip event-chip">⚡ 11:30 AM • Senior Open Mixed Epee</span>
-								<span class="mini-chip event-chip">⚡ 2:00 PM • Y14 Mixed Epee</span>
-								<span class="mini-chip gold-chip">🎟️ $20 Reg + Event Fees</span>
+								<span class="mini-chip event-chip-past">8:00 AM • Junior Mixed Epee</span>
+								<span class="mini-chip event-chip-past">10:00 AM • Y10 Mixed Epee</span>
+								<span class="mini-chip event-chip-past">11:30 AM • Senior Open Mixed Epee</span>
+								<span class="mini-chip event-chip-past">2:00 PM • Y14 Mixed Epee</span>
+								<span class="mini-chip past-status-chip"><i class="fas fa-check"></i> Completed • Oct 3, 2026</span>
 							</div>
 						</div>
 
 						<div class="bento-card-footer dual-action-footer">
-							<a 
-								href="https://www.askfred.net/tournaments/7467479b-79eb-4e27-9dfb-c34e9fc521a0" 
-								target="_blank" 
-								rel="noopener noreferrer" 
-								class="btn-askfred-direct"
-							>
-								<span>Register on AskFRED</span> <i class="fas fa-external-link-alt"></i>
-							</a>
-							<button class="btn-open-modal-secondary" id="openFallCupModalBtn" type="button">
+							<button class="btn-registration-closed" type="button" disabled aria-disabled="true">
+								<i class="fas fa-lock"></i> <span>Registration Closed</span>
+							</button>
+							<button class="btn-open-modal-secondary btn-past-details" id="openFallCupModalBtn" type="button">
 								<span>View Details</span> <i class="fas fa-arrow-right"></i>
 							</button>
 						</div>
@@ -187,20 +182,20 @@ const tournamentPhotos = [
 </section>
 
 <!-- ========================================================
-     FIRST FALL CUP POPUP MODAL
+     FIRST FALL CUP POPUP MODAL (ARCHIVED / PAST EVENT)
      ======================================================== -->
 <div id="fallCupModal" class="tournament-modal-overlay" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="fallCupModalTitle">
-	<div class="tournament-modal-container fall-cup-modal-container">
+	<div class="tournament-modal-container fall-cup-modal-container fall-cup-modal-past">
 		
 		<!-- Close Button -->
 		<button class="close-tournament-modal" id="closeFallCupModalBtn" aria-label="Close tournament details">&times;</button>
 		
 		<!-- Modal Header -->
-		<div class="t-modal-header header-autumn">
-			<div class="t-kicker kicker-fall"><i class="fas fa-trophy"></i> Duke City Home Tournament</div>
+		<div class="t-modal-header header-past">
+			<div class="t-kicker kicker-past"><i class="fas fa-history"></i> Past Home Tournament • Completed</div>
 			<h2 id="fallCupModalTitle">First Fall Cup 2026</h2>
 			<div class="t-meta-row">
-				<span><i class="fas fa-calendar-alt"></i> Saturday, October 3, 2026</span>
+				<span><i class="fas fa-calendar-check"></i> Saturday, October 3, 2026</span>
 				<span class="t-meta-divider">•</span>
 				<span><i class="fas fa-map-marker-alt"></i> Menaul Fencing Gym • Albuquerque, NM</span>
 				<span class="t-meta-divider">•</span>
@@ -208,20 +203,15 @@ const tournamentPhotos = [
 			</div>
 		</div>
 
-		<!-- Direct Registration Callout Box -->
-		<div class="t-register-callout">
+		<!-- Past Event Status Callout Box -->
+		<div class="t-register-callout callout-closed">
 			<div class="t-register-callout-text">
-				<h3><i class="fas fa-ticket-alt"></i> Official Registration is Open</h3>
-				<p>Secure your spot on AskFRED before the tournament closes. Fencers must register in advance.</p>
+				<h3><i class="fas fa-check-circle"></i> Event Completed — Registration Closed</h3>
+				<p>This tournament took place on October 3, 2026. Thank you to everyone who competed — stay tuned for upcoming tournaments at Duke City Fencing Club!</p>
 			</div>
-			<a 
-				href="https://www.askfred.net/tournaments/7467479b-79eb-4e27-9dfb-c34e9fc521a0" 
-				target="_blank" 
-				rel="noopener noreferrer" 
-				class="btn-register-hero"
-			>
-				<i class="fas fa-external-link-alt"></i> Register on AskFRED
-			</a>
+			<span class="badge-reg-closed" aria-disabled="true">
+				<i class="fas fa-lock"></i> Registration Closed
+			</span>
 		</div>
 
 		<!-- Events & Schedule Grid -->
@@ -325,21 +315,13 @@ const tournamentPhotos = [
 					/>
 				</div>
 				<figcaption class="t-photo-caption">
-					<i class="fas fa-info-circle"></i> Official First Fall Cup tournament flyer. Scan the QR code on the flyer or click the registration button below to register on AskFRED.
+					<i class="fas fa-info-circle"></i> Archived official tournament flyer from the First Fall Cup held on October 3, 2026 (event completed; registration closed).
 				</figcaption>
 			</figure>
 		</div>
 
 		<!-- Modal Footer Actions -->
-		<div class="t-modal-footer dual-footer-actions">
-			<a 
-				href="https://www.askfred.net/tournaments/7467479b-79eb-4e27-9dfb-c34e9fc521a0" 
-				target="_blank" 
-				rel="noopener noreferrer" 
-				class="btn-register-footer"
-			>
-				<i class="fas fa-external-link-alt"></i> Register on AskFRED
-			</a>
+		<div class="t-modal-footer">
 			<button class="btn-close-modal-bottom" id="closeFallCupModalBottomBtn" type="button">
 				<i class="fas fa-times"></i> Close Window
 			</button>
@@ -614,6 +596,150 @@ const tournamentPhotos = [
 	.bento-card-fall-cup:hover {
 		border-color: rgba(245, 158, 11, 0.7);
 		box-shadow: 0 12px 35px rgba(245, 158, 11, 0.25);
+	}
+
+	/* Past / Inactive Event Styling */
+	.bento-card-past {
+		border: 1px solid rgba(148, 163, 184, 0.28);
+		background: linear-gradient(145deg, rgba(30, 41, 38, 0.55) 0%, rgba(8, 16, 13, 0.7) 100%);
+		opacity: 0.88;
+	}
+
+	.bento-card-past:hover {
+		border-color: rgba(148, 163, 184, 0.5);
+		box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+		opacity: 0.96;
+	}
+
+	.past-event-preview {
+		filter: saturate(0.35) brightness(0.82);
+		border-bottom-color: rgba(148, 163, 184, 0.3) !important;
+		transition: filter 0.3s ease;
+	}
+
+	.bento-card-past:hover .past-event-preview {
+		filter: saturate(0.55) brightness(0.9);
+	}
+
+	.past-overlay {
+		background: linear-gradient(180deg, rgba(10, 15, 14, 0.45) 0%, rgba(10, 15, 14, 0.82) 100%) !important;
+	}
+
+	.tag-past {
+		background: rgba(100, 116, 139, 0.35);
+		color: #cbd5e1;
+		border: 1px solid rgba(148, 163, 184, 0.5);
+	}
+
+	.date-past {
+		border-color: rgba(148, 163, 184, 0.4) !important;
+		color: #cbd5e1 !important;
+		background: rgba(15, 23, 22, 0.85) !important;
+	}
+
+	.prompt-muted {
+		background: rgba(203, 213, 225, 0.85) !important;
+		color: #0f172a !important;
+	}
+
+	.location-past {
+		color: #94a3b8 !important;
+	}
+
+	.status-closed {
+		color: #94a3b8;
+		font-weight: 700;
+	}
+
+	.status-closed i {
+		color: #94a3b8;
+		font-size: 0.7rem;
+	}
+
+	.mini-chip.event-chip-past {
+		background: rgba(255, 255, 255, 0.04);
+		border-color: rgba(148, 163, 184, 0.22);
+		color: #cbd5e1;
+	}
+
+	.mini-chip.past-status-chip {
+		background: rgba(100, 116, 139, 0.2);
+		border-color: rgba(148, 163, 184, 0.4);
+		color: #cbd5e1;
+		font-weight: 700;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+	}
+
+	.btn-registration-closed {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		background: rgba(100, 116, 139, 0.22);
+		border: 1px solid rgba(148, 163, 184, 0.32);
+		color: #94a3b8;
+		padding: 0.85rem 1rem;
+		border-radius: var(--border-radius);
+		font-family: var(--font-headings);
+		font-weight: 700;
+		font-size: 0.85rem;
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
+		cursor: not-allowed;
+		opacity: 0.85;
+	}
+
+	.btn-past-details {
+		border-color: rgba(148, 163, 184, 0.45);
+		color: #e2e8f0;
+	}
+
+	.btn-past-details:hover {
+		background: rgba(226, 232, 240, 0.18);
+		color: #fff;
+		border-color: #cbd5e1;
+	}
+
+	.fall-cup-modal-past {
+		border-color: rgba(148, 163, 184, 0.55) !important;
+	}
+
+	.t-modal-header.header-past {
+		border-bottom-color: rgba(148, 163, 184, 0.3);
+	}
+
+	.kicker-past {
+		color: #cbd5e1;
+		background: rgba(100, 116, 139, 0.25);
+		border-color: rgba(148, 163, 184, 0.45);
+	}
+
+	.callout-closed {
+		background: rgba(100, 116, 139, 0.14) !important;
+		border-color: rgba(148, 163, 184, 0.4) !important;
+	}
+
+	.callout-closed h3 {
+		color: #e2e8f0 !important;
+	}
+
+	.badge-reg-closed {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		background: rgba(100, 116, 139, 0.28);
+		color: #cbd5e1;
+		border: 1px solid rgba(148, 163, 184, 0.45);
+		padding: 0.75rem 1.35rem;
+		border-radius: var(--border-radius);
+		font-family: var(--font-headings);
+		font-weight: 800;
+		font-size: 0.88rem;
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
+		white-space: nowrap;
 	}
 
 	.featured-card-layout {
